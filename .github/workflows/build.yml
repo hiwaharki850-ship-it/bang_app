@@ -23,6 +23,9 @@ jobs:
         with:
           channel: 'stable'
 
+      - name: Install Pillow for Icon
+        run: sudo apt-get update && sudo apt-get install -y python3-pil
+
       - name: Create and Configure Flutter Project
         run: |
           flutter create --org com.kurdistan --project-name bang_app app_build
@@ -31,6 +34,52 @@ jobs:
           flutter pub add shared_preferences:^2.3.3 http:^1.2.2 flutter_compass:^0.8.1 flutter_local_notifications:18.0.1 timezone
           python3 - << 'EOF'
           import os, re
+          from PIL import Image, ImageDraw
+
+          with open('lib/main.dart', 'r') as f:
+              code = f.read()
+          code = code.replace('ناوی خۆت لێرە بنووسە', 'هادی (Hadi)')
+          with open('lib/main.dart', 'w') as f:
+              f.write(code)
+
+          img = Image.new('RGBA', (512, 512), (10, 36, 68, 255))
+          draw = ImageDraw.Draw(img)
+          for y in range(512):
+              r = int(10 + (15 - 10) * y / 511)
+              g = int(36 + (118 - 36) * y / 511)
+              b = int(68 + (110 - 68) * y / 511)
+              draw.line([(0, y), (511, y)], fill=(r, g, b, 255))
+
+          moon = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+          md = ImageDraw.Draw(moon)
+          md.ellipse([214, 96, 298, 180], fill=(251, 191, 36, 255))
+          md.ellipse([232, 88, 312, 168], fill=(0, 0, 0, 0))
+          img = Image.alpha_composite(img, moon)
+          draw = ImageDraw.Draw(img)
+
+          draw.rectangle([136, 330, 376, 376], fill=(255, 255, 255, 245))
+          draw.ellipse([186, 235, 326, 375], fill=(255, 255, 255, 245))
+          draw.polygon([(256, 200), (249, 238), (263, 238)], fill=(251, 191, 36, 255))
+
+          draw.rectangle([144, 215, 166, 376], fill=(245, 245, 245, 240))
+          draw.polygon([(155, 178), (140, 218), (170, 218)], fill=(251, 191, 36, 255))
+          draw.rectangle([346, 215, 368, 376], fill=(245, 245, 245, 240))
+          draw.polygon([(357, 178), (342, 218), (372, 218)], fill=(251, 191, 36, 255))
+
+          draw.pieslice([228, 315, 284, 375], 180, 360, fill=(15, 118, 110, 255))
+          draw.rectangle([228, 345, 284, 376], fill=(15, 118, 110, 255))
+
+          densities = {
+              'mipmap-mdpi': 48,
+              'mipmap-hdpi': 72,
+              'mipmap-xhdpi': 96,
+              'mipmap-xxhdpi': 144,
+              'mipmap-xxxhdpi': 192,
+          }
+          for folder, size in densities.items():
+              out = f'android/app/src/main/res/{folder}/ic_launcher.png'
+              os.makedirs(os.path.dirname(out), exist_ok=True)
+              img.resize((size, size), Image.LANCZOS).save(out)
 
           kts_path = 'android/app/build.gradle.kts'
           groovy_path = 'android/app/build.gradle'
